@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Aura Battles — Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb o1"></div>
+    <div class="orb o2"></div>
+    <div class="orb o3"></div>
+  </div>
+
+  <main class="wrap">
+    <header class="hero">
+      <div class="badge">Admin Panel</div>
+      <h1>Applications</h1>
+      <p>Enter your admin token to load applications. Use View to read them cleanly.</p>
+    </header>
+
+    <section class="card">
+      <div class="form" style="padding-bottom:16px;">
+        <div class="grid" style="grid-template-columns: 1fr 240px;">
+          <div class="field">
+            <label for="token">Admin Token</label>
+            <input id="token" placeholder="Paste ADMIN_TOKEN here">
+          </div>
+
+          <div class="field" style="justify-content:flex-end;">
+            <label>&nbsp;</label>
+            <button class="btn" id="loadBtn" type="button">
+              <span class="btn-glow" aria-hidden="true"></span>
+              Load
+            </button>
+          </div>
+
+          <div class="field field-wide">
+            <label for="search">Search</label>
+            <input id="search" placeholder="Search username, ID, timezone, status, etc.">
+          </div>
+
+          <div class="field">
+            <label for="filter">Status Filter</label>
+            <select id="filter">
+              <option value="all" selected>All</option>
+              <option value="pending">Pending</option>
+              <option value="accepted">Accepted</option>
+              <option value="denied">Denied</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>&nbsp;</label>
+            <div class="status" id="status"></div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div style="overflow:auto;">
+          <table style="width:100%; border-collapse:collapse;">
+            <thead>
+              <tr style="text-align:left; color: var(--muted); font-size:13px;">
+                <th style="padding:10px 8px;">User</th>
+                <th style="padding:10px 8px;">ID</th>
+                <th style="padding:10px 8px;">Age</th>
+                <th style="padding:10px 8px;">TZ</th>
+                <th style="padding:10px 8px;">Status</th>
+                <th style="padding:10px 8px;">Submitted</th>
+                <th style="padding:10px 8px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pretty View Modal -->
+  <div id="viewModal" class="modal" aria-hidden="true">
+    <div class="modal-backdrop" onclick="closeView()"></div>
+
+    <div class="modal-panel" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title" id="viewTitle">Application</div>
+          <div class="modal-sub" id="viewSub"></div>
+        </div>
+        <button class="modal-close" onclick="closeView()">✕</button>
+      </div>
+
+      <div class="modal-body" id="viewBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+    let apps = [];
+
+    function setStatus(msg, cls="") {
+      el("status").className = "status " + cls;
+      el("status").textContent = msg;
+    }
+
+    function fmtDate(iso){
+      try { return new Date(iso).toLocaleString(); } catch { return iso || "—"; }
+    }
+
+    function match(app, q){
+      if (!q) return true;
+      q = q.toLowerCase();
+      const blob = JSON.stringify(app).toLowerCase();
+      return blob.includes(q);
+    }
+
+    function esc(s) {
+      return String(s ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    function render(){
+      const q = el("search").value.trim();
+      const f = el("filter").value;
+
+      const list = apps.filter(a => {
+        const okQ = match(a, q);
+        const okF = (f === "all") ? true : ((a.status || "pending") === f);
+        return okQ && okF;
+      });
+
+      const rows = list.map(a => {
+        const status = a.status || "pending";
+        const color =
+          status === "accepted" ? "var(--ok)" :
+          status === "denied" ? "var(--danger)" :
+          "var(--accent2)";
+
+        return `
+          <tr style="border-top:1px solid var(--line);">
+            <td style="padding:10px 8px;">${esc(a.discordUsername ?? "")}</td>
+            <td style="padding:10px 8px;">${esc(a.discordUserId ?? "")}</td>
+            <td style="padding:10px 8px;">${esc(a.age ?? "")}</td>
+            <td style="padding:10px 8px;">${esc(a.timezone ?? "")}</td>
+            <td style="padding:10px 8px;">
+              <span style="
+                padding:4px 10px; border-radius:999px;
+                border:1px solid var(--line);
+                background: rgba(255,255,255,.04);
+                color:${color};
+              ">${esc(status)}</span>
+            </td>
+            <td style="padding:10px 8px; color:var(--muted); font-size:12px;">${fmtDate(a.submitted)}</td>
+            <td style="padding:10px 8px; white-space:nowrap;">
+              <button class="btn" style="padding:8px 10px; border-radius:12px;" onclick="view('${a.id}')">
+                <span class="btn-glow" aria-hidden="true"></span>
+                View
+              </button>
+              <button class="btn" style="padding:8px 10px; border-radius:12px; background: linear-gradient(135deg, rgba(52,211,153,.9), rgba(34,211,238,.4));" onclick="setAppStatus('${a.id}','accepted')">
+                <span class="btn-glow" aria-hidden="true"></span>
+                Accept
+              </button>
+              <button class="btn" style="padding:8px 10px; border-radius:12px; background: linear-gradient(135deg, rgba(251,113,133,.95), rgba(139,92,246,.35));" onclick="setAppStatus('${a.id}','denied')">
+                <span class="btn-glow" aria-hidden="true"></span>
+                Deny
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      el("rows").innerHTML = rows || `
+        <tr><td colspan="7" style="padding:16px 8px; color:var(--muted);">No applications found.</td></tr>
+      `;
+    }
+
+    async function loadApps(){
+      setStatus("Loading…", "loading");
+      const tok = el("token").value.trim();
+
+      const res = await fetch("/admin/apps", {
+        headers: { Authorization: tok }
+      });
+
+      const data = await res.json().catch(()=>({}));
+
+      if (!res.ok) {
+        setStatus(data.error || "Unauthorized", "error");
+        apps = [];
+        render();
+        return;
+      }
+
+      apps = data;
+      setStatus(`Loaded ${apps.length} application(s).`, "ok");
+      render();
+    }
+
+    async function setAppStatus(id, status){
+      const tok = el("token").value.trim();
+
+      const res = await fetch("/admin/update", {
+        method:"POST",
+        headers: { "Content-Type":"application/json", Authorization: tok },
+        body: JSON.stringify({ id, status })
+      });
+
+      const data = await res.json().catch(()=>({}));
+
+      if (!res.ok) {
+        setStatus(data.error || "Update failed", "error");
+        return;
+      }
+
+      const a = apps.find(x => x.id === id);
+      if (a) a.status = status;
+
+      setStatus(`Updated → ${status}`, "ok");
+      render();
+    }
+
+    function openView() {
+      const m = el("viewModal");
+      m.setAttribute("aria-hidden", "false");
+      m.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeView() {
+      const m = el("viewModal");
+      m.setAttribute("aria-hidden", "true");
+      m.classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    window.closeView = closeView;
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeView();
+    });
+
+    function row(k, v) {
+      const vv = (v === undefined || v === null || String(v).trim() === "")
+        ? `<span class="muted">—</span>`
+        : esc(v);
+      return `<div class="v-row"><div class="v-k">${esc(k)}</div><div class="v-v">${vv}</div></div>`;
+    }
+
+    function block(title, text) {
+      const t = (text === undefined || text === null || String(text).trim() === "") ? "—" : String(text);
+      return `
+        <div class="v-block">
+          <div class="v-block-title">${esc(title)}</div>
+          <div class="v-block-text">${esc(t)}</div>
+        </div>
+      `;
+    }
+
+    function section(title, inner) {
+      return `
+        <div class="v-section">
+          <div class="v-title">${esc(title)}</div>
+          <div class="v-card">${inner}</div>
+        </div>
+      `;
+    }
+
+    function view(id) {
+      const a = apps.find(x => x.id === id);
+      if (!a) return;
+
+      el("viewTitle").textContent = a.discordUsername || "Application";
+      el("viewSub").textContent =
+        `ID: ${a.discordUserId || "—"} • Status: ${a.status || "pending"} • Submitted: ${fmtDate(a.submitted)}`;
+
+      const basics = [
+        row("Discord Username", a.discordUsername),
+        row("Discord User ID", a.discordUserId),
+        row("Age", a.age),
+        row("Timezone", a.timezone),
+        row("Plays Aura Battles", a.playGame),
+        row("Rules Familiarity (1–10)", a.rulesFamiliar),
+        row("How long in Aura Battles", a.timeInAura),
+      ].join("");
+
+      const availability = [
+        row("Hours per week", a.hoursPerWeek),
+        row("Active times", a.activeTimes),
+      ].join("");
+
+      const experience = [
+        row("Moderated before", a.modBefore),
+        row("Servers & roles", a.serversRoles),
+        block("Moderation experience", a.modExperience),
+        block("Why choose you", a.whyChoose),
+      ].join("");
+
+      const scenarios = [
+        block("Spam & ignoring warnings — what do you do?", a.scenarioSpam),
+        block("Argument escalating — how do you handle it?", a.scenarioArgue),
+        block("Friend breaking rules — what do you do?", a.scenarioFriend),
+        block("Staff abuse accusation — how do you respond?", a.scenarioAbuse),
+      ].join("");
+
+      const extra = [
+        block("Anything else", a.anythingElse),
+        row("Application ID", a.id),
+        row("Last updated", a.updated ? fmtDate(a.updated) : "—")
+      ].join("");
+
+      el("viewBody").innerHTML = [
+        section("Basics", basics),
+        section("Availability", availability),
+        section("Experience", experience),
+        section("Scenarios", scenarios),
+        section("Extra", extra),
+      ].join("");
+
+      openView();
+    }
+
+    // Wire up UI
+    el("loadBtn").addEventListener("click", loadApps);
+    el("search").addEventListener("input", render);
+    el("filter").addEventListener("change", render);
+
+    // Expose functions for inline onclick
+    window.setAppStatus = setAppStatus;
+    window.view = view;
+  </script>
+</body>
+</html>

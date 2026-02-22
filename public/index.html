@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Aura Battles — Staff Application</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb o1"></div>
+    <div class="orb o2"></div>
+    <div class="orb o3"></div>
+  </div>
+
+  <main class="wrap">
+    <header class="hero">
+      <div class="badge">Aura Battles</div>
+      <h1>Staff Application</h1>
+      <p>Apply to become a moderator. Please answer honestly and in detail.</p>
+    </header>
+
+    <section class="card">
+      <form id="form" class="form" autocomplete="off">
+        <div class="grid">
+          <div class="field">
+            <label for="discordUsername">Discord Username</label>
+            <input id="discordUsername" placeholder="e.g. leon#1234 or leon" required />
+          </div>
+
+          <div class="field">
+            <label for="discordUserId">Discord User ID</label>
+            <input id="discordUserId" placeholder="e.g. 123456789012345678" required />
+          </div>
+
+          <div class="field">
+            <label for="age">Age</label>
+            <input id="age" placeholder="e.g. 16" required />
+          </div>
+
+          <div class="field">
+            <label for="timezone">Timezone</label>
+            <input id="timezone" placeholder="e.g. EST / GMT+1" required />
+          </div>
+
+          <div class="field">
+            <label for="timeInAura">How long have you been in Aura Battles?</label>
+            <input id="timeInAura" placeholder="e.g. 6 months" required />
+          </div>
+
+          <div class="field">
+            <label for="hoursPerWeek">How many hours per week can you actively moderate?</label>
+            <input id="hoursPerWeek" placeholder="e.g. 10" required />
+          </div>
+
+          <div class="field field-wide">
+            <label for="activeTimes">What days/times are you usually active?</label>
+            <input id="activeTimes" placeholder="e.g. Weekdays 6–10pm, weekends afternoons" required />
+          </div>
+
+          <div class="field">
+            <label for="modBefore">Have you moderated a Discord server before?</label>
+            <select id="modBefore" required>
+              <option value="" selected disabled>Choose…</option>
+              <option>Yes</option>
+              <option>No</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="playGame">Do you actively play the Aura Battles Roblox game?</label>
+            <select id="playGame" required>
+              <option value="" selected disabled>Choose…</option>
+              <option>Yes</option>
+              <option>No</option>
+            </select>
+          </div>
+
+          <div class="field field-wide">
+            <label for="serversRoles">If yes, list the server(s) and your role(s)</label>
+            <textarea id="serversRoles" placeholder="If No, type N/A"></textarea>
+          </div>
+
+          <div class="field field-wide">
+            <label for="modExperience">Briefly describe your moderation experience</label>
+            <textarea id="modExperience" placeholder="Tell us what you’ve done, what you’re good at, and what tools you used." required></textarea>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="field field-wide">
+            <label for="scenarioSpam">A user is spamming and ignoring warnings. What do you do?</label>
+            <textarea id="scenarioSpam" required></textarea>
+          </div>
+
+          <div class="field field-wide">
+            <label for="scenarioArgue">Two members are arguing and it’s escalating. How do you handle it?</label>
+            <textarea id="scenarioArgue" required></textarea>
+          </div>
+
+          <div class="field field-wide">
+            <label for="scenarioFriend">You see a friend breaking the rules. What do you do?</label>
+            <textarea id="scenarioFriend" required></textarea>
+          </div>
+
+          <div class="field field-wide">
+            <label for="scenarioAbuse">Someone accuses a staff member of abusing power. How do you respond?</label>
+            <textarea id="scenarioAbuse" required></textarea>
+          </div>
+
+          <div class="field">
+            <label for="rulesFamiliar">How familiar are you with the Aura Battles rules? (1–10)</label>
+            <input id="rulesFamiliar" placeholder="1 to 10" required />
+          </div>
+
+          <div class="field field-wide">
+            <label for="whyChoose">Why should we choose you as a moderator</label>
+            <textarea id="whyChoose" required></textarea>
+          </div>
+
+          <div class="field field-wide">
+            <label for="anythingElse">Is there anything else you’d like us to know?</label>
+            <textarea id="anythingElse" placeholder="Optional"></textarea>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" type="submit">
+            <span class="btn-glow" aria-hidden="true"></span>
+            Submit Application
+          </button>
+          <div id="status" class="status" role="status" aria-live="polite"></div>
+        </div>
+      </form>
+    </section>
+
+    <footer class="foot">
+      <span>By submitting, you confirm the info is accurate.</span>
+    </footer>
+  </main>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+
+    function setStatus(msg, type="") {
+      const s = el("status");
+      s.className = "status " + type;
+      s.textContent = msg;
+    }
+
+    function trim(v){ return (v ?? "").toString().trim(); }
+
+    el("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setStatus("Submitting…", "loading");
+
+      const payload = {
+        discordUsername: trim(el("discordUsername").value),
+        discordUserId: trim(el("discordUserId").value),
+        age: trim(el("age").value),
+        timezone: trim(el("timezone").value),
+        timeInAura: trim(el("timeInAura").value),
+        hoursPerWeek: trim(el("hoursPerWeek").value),
+        activeTimes: trim(el("activeTimes").value),
+        modBefore: el("modBefore").value,
+        serversRoles: trim(el("serversRoles").value) || "N/A",
+        modExperience: trim(el("modExperience").value),
+        scenarioSpam: trim(el("scenarioSpam").value),
+        scenarioArgue: trim(el("scenarioArgue").value),
+        scenarioFriend: trim(el("scenarioFriend").value),
+        scenarioAbuse: trim(el("scenarioAbuse").value),
+        rulesFamiliar: trim(el("rulesFamiliar").value),
+        whyChoose: trim(el("whyChoose").value),
+        playGame: el("playGame").value,
+        anythingElse: trim(el("anythingElse").value) || ""
+      };
+
+      // tiny client-side check
+      if (!payload.discordUserId.match(/^\d{10,25}$/)) {
+        setStatus("Discord User ID should be numbers only (10–25 digits).", "error");
+        return;
+      }
+
+      const n = Number(payload.rulesFamiliar);
+      if (!Number.isFinite(n) || n < 1 || n > 10) {
+        setStatus("Rules familiarity must be a number from 1 to 10.", "error");
+        return;
+      }
+
+      try {
+        const res = await fetch("/apply", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || !data.success) {
+          setStatus(data.error || "Submission failed. Try again.", "error");
+          return;
+        }
+
+        setStatus("Submitted! Application ID: " + data.id, "ok");
+        e.target.reset();
+      } catch (err) {
+        setStatus("Network error. Is the server running?", "error");
+      }
+    });
+  </script>
+</body>
+</html>
